@@ -30,13 +30,23 @@ nav = st.navigation({
 })
 
 with st.sidebar:
-    st.markdown("### Appearance")
-    dark = st.toggle("🌙 Dark mode", key="dark_mode")
+    st.html('<div class="sidebar-brand"><strong>Data Mining Studio</strong><span>Interactive analysis workspace</span></div>')
+    st.markdown("### Workspace")
+    dark = st.toggle("Dark mode", key="dark_mode")
     if dark:
         ui.apply_theme()
 
-if "df" in st.session_state:
-    st.sidebar.markdown("---")
-    st.sidebar.success(f"**{st.session_state['name']}**\n\n{len(st.session_state.df):,} rows × {st.session_state.df.shape[1]} columns")
+    if "df" in st.session_state:
+        st.markdown("---")
+        df = st.session_state.df
+        st.markdown(f"**Current dataset**  ")
+        st.caption(st.session_state["name"])
+        st.progress(min(100, max(8, int(df.notna().mean().mean() * 100))), text=f"{len(df):,} rows · {df.shape[1]} columns")
+        if st.button("Reset workspace", use_container_width=True):
+            ui.reset_workspace()
+            st.rerun()
+    else:
+        st.markdown("---")
+        st.caption("No dataset loaded")
 
 nav.run()

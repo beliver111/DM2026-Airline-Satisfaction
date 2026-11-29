@@ -12,7 +12,7 @@ if len(df) > 8000:
     st.caption(f"Charts and statistics use a random sample of 8,000 of the {len(df):,} rows.")
     df = df.sample(8000, random_state=42)
 numeric, categorical = split_columns(df)
-t1, t2, t3, t4, t5 = st.tabs(["Summary", "One variable", "Relationships", "Correlations", "Group by"])
+t1, t2, t3, t4, t5, t6 = st.tabs(["Summary", "One variable", "Relationships", "Correlations", "Group by", "Data quality"])
 
 with t1:
     st.dataframe(df.describe(include="all").T.astype(str))
@@ -73,3 +73,36 @@ with t5:
             table = pd.crosstab(df[group], df[value], normalize="index") * 100
             st.dataframe(table.round(1))
             st.plotly_chart(px.bar(table, title=f"{value} within each {group} (%)"))
+
+with t6:
+    score, report = ui.quality_score(df)
+    a, b, c = st.columns(3)
+    with a:
+        ui.metric_card("Quality score", f"{score}%", "Overall health")
+    with b:
+        ui.metric_card("Duplicate rows", f"{int(df.duplicated().sum()):,}", f"{df.duplicated().mean()*100:.1f}% of data")
+    with c:
+        constant_columns = int((df.nunique(dropna=False) <= 1).sum())
+        ui.metric_card("Constant columns", f"{constant_columns}", "No useful variation")
+
+    st.progress(score, text="Dataset health")
+    st.dataframe(report.sort_values("missing %", ascending=False), hide_index=True, use_container_width=True)
+
+    warnings = []
+    high_missing = report.loc[report["missing %"] >= 20, "column"].tolist()
+    high_cardinality = report.loc[(report["cardinality %"] >= 95) & (report["type"].str.contains("object")), "column"].tolist()
+    if high_missing:
+        warnings.append("High missingness: " + ", ".join(map(str, high_missing)))
+    if high_cardinality:
+        warnings.append("Possible identifiers: " + ", ".join(map(str, high_cardinality)))
+    if df.duplicated().any():
+        warnings.append("Duplicate rows found")
+    if constant_columns:
+        warnings.append("One or more columns have constant values")
+
+    if warnings:
+        for warning in warnings:
+            st.warning(warning)
+    else:
+        st.success("No major structural quality warnings detected.")
+    ui.download(report, "data-quality-profile.csv", "Download data quality report")

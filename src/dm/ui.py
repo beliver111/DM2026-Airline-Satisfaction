@@ -130,6 +130,35 @@ footer { visibility:hidden; }
   .hero h1 { font-size:1.55rem; }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation:none !important; transition:none !important; } }
+
+.dm-stat {
+  min-height: 132px;
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  padding: 1.05rem 1.15rem;
+  background: linear-gradient(145deg, var(--surface-solid), var(--surface));
+  box-shadow: 0 10px 28px rgba(42,48,78,.07);
+  transition: transform .22s ease, border-color .22s ease, box-shadow .22s ease;
+}
+.dm-stat:hover { transform: translateY(-4px); border-color: rgba(99,102,241,.32); box-shadow: var(--shadow); }
+.dm-stat-label { color: var(--muted); font-size:.72rem; font-weight:800; letter-spacing:.09em; text-transform:uppercase; }
+.dm-stat-value { color:var(--text); font-size:2rem; line-height:1.15; font-weight:850; margin:.38rem 0 .25rem; }
+.dm-stat-caption { color:var(--muted); font-size:.82rem; }
+.dm-progress { display:grid; grid-template-columns:repeat(5,1fr); list-style:none; padding:.2rem 0 1rem; margin:.15rem 0 1.15rem; }
+.dm-progress li { position:relative; display:flex; flex-direction:column; align-items:center; color:var(--muted); font-size:.78rem; }
+.dm-progress li:not(:last-child)::after { content:""; position:absolute; left:calc(50% + 18px); right:calc(-50% + 18px); top:14px; height:2px; background:var(--border); }
+.dm-progress li.done:not(:last-child)::after { background:linear-gradient(90deg,#6366F1,#22D3EE); }
+.dm-progress li span { z-index:1; display:grid; place-items:center; width:30px; height:30px; border-radius:50%; border:1px solid var(--border); background:var(--surface-solid); font-weight:800; }
+.dm-progress li.done span { background:#10B981; color:white; border-color:#10B981; }
+.dm-progress li.active span { background:linear-gradient(135deg,#6366F1,#8B5CF6); color:white; border:0; box-shadow:0 7px 18px rgba(99,102,241,.28); }
+.dm-progress li small { margin-top:.38rem; font-weight:700; }
+.sidebar-brand { margin:.15rem 0 1rem; padding:.85rem; border-radius:15px; background:linear-gradient(135deg,rgba(99,102,241,.13),rgba(34,211,238,.08)); border:1px solid var(--border); }
+.sidebar-brand strong { display:block; color:var(--text); }
+.sidebar-brand span { color:var(--muted); font-size:.8rem; }
+[data-testid="stSidebar"] hr { border-color:var(--border); }
+[data-testid="stForm"] { border:1px solid var(--border); border-radius:16px; padding:1rem; background:var(--surface); }
+.stProgress > div > div > div > div { background:linear-gradient(90deg,#6366F1,#22D3EE) !important; }
+[data-testid="stToast"] { border:1px solid var(--border); border-radius:14px; box-shadow:var(--shadow); }
 </style>
 """
 
@@ -192,3 +221,57 @@ def require_data() -> pd.DataFrame:
 
 def download(df, filename, label="Download CSV"):
     st.download_button(label, df.to_csv(index=False).encode("utf-8"), filename, "text/csv")
+
+
+def metric_card(label, value, caption=""):
+    """Render a compact animated metric card."""
+    def escape(text):
+        return str(text).replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+    st.html(
+        f'<div class="dm-stat dm-enter"><div class="dm-stat-label">{escape(label)}</div>'
+        f'<div class="dm-stat-value">{escape(value)}</div><div class="dm-stat-caption">{escape(caption)}</div></div>'
+    )
+
+
+def quality_score(df: pd.DataFrame) -> tuple[int, pd.DataFrame]:
+    """Calculate a simple completeness/uniqueness quality score and per-column report."""
+    missing = df.isna().mean() * 100
+    unique = df.nunique(dropna=True)
+    duplicate_share = df.duplicated().mean() * 100
+    completeness = 100 - df.isna().mean().mean() * 100
+    uniqueness = (unique / max(len(df), 1) * 100).mean()
+    score = max(0, min(100, round(completeness * 0.75 + (100 - duplicate_share) * 0.25)))
+    report = pd.DataFrame({
+        "column": df.columns,
+        "type": df.dtypes.astype(str).values,
+        "missing %": missing.round(1).values,
+        "unique": unique.values,
+        "cardinality %": (unique / max(len(df), 1) * 100).round(1).values,
+    })
+    return int(score), report
+
+
+def workflow_status():
+    """Show the current analysis stage as a compact progress rail."""
+    stages = ["Data", "Clean", "Explore", "Model", "Report"]
+    active = 0
+    if "df" in st.session_state:
+        active = 1
+    if st.session_state.get("log"):
+        active = 2
+    if st.session_state.get("results") or st.session_state.get("clusters") or st.session_state.get("rules"):
+        active = 3
+    if st.session_state.get("report_generated"):
+        active = 4
+    items = "".join(
+        f'<li class="{"done" if i < active else "active" if i == active else ""}"><span>{i + 1}</span><small>{name}</small></li>'
+        for i, name in enumerate(stages)
+    )
+    st.html(f'<ol class="dm-progress">{items}</ol>')
+
+
+def reset_workspace():
+    """Clear user data and generated analysis results."""
+    for key in list(st.session_state.keys()):
+        if key not in ("dark_mode",):
+            del st.session_state[key]

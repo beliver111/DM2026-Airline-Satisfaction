@@ -34,6 +34,8 @@ if notes:
 style = ("<style>body{font-family:system-ui,sans-serif;max-width:900px;margin:40px auto;padding:0 16px;color:#1E1B3A}"
          "h1,h2{color:#312E81}table{border-collapse:collapse;width:100%}td,th{border-bottom:1px solid #ddd;padding:6px;text-align:right}</style>")
 html = f"<!doctype html><meta charset='utf-8'>{style}{''.join(parts)}"
-st.download_button("Download HTML report", html, "report.html", "text/html", type="primary")
+if st.download_button("Download HTML report", html, "report.html", "text/html", type="primary"):
+    st.session_state.report_generated = True
+    st.toast("Report generated successfully", icon="✅")
 st.caption("Open it in a browser and print to PDF if needed.")
 st.html("".join(parts))

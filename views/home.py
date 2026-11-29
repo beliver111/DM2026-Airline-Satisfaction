@@ -3,6 +3,23 @@ import streamlit as st
 from dm import ui
 
 ui.header("Data Mining Studio", "Turn raw data into clear, defensible decisions.")
+ui.workflow_status()
+
+if "df" in st.session_state:
+    df = st.session_state.df
+    score, _ = ui.quality_score(df)
+    a, b, c, d = st.columns(4)
+    with a:
+        ui.metric_card("Dataset", st.session_state["name"][:18], "Active workspace")
+    with b:
+        ui.metric_card("Rows", f"{len(df):,}", f"{df.shape[1]} variables")
+    with c:
+        ui.metric_card("Quality score", f"{score}%", "Completeness & uniqueness")
+    with d:
+        completed = sum(bool(st.session_state.get(k)) for k in ("log", "results", "clusters", "rules"))
+        ui.metric_card("Analysis steps", f"{completed}/3", "Outputs generated")
+else:
+    st.info("👋 Welcome. Load a CSV, Excel file, or a demo dataset to start your workspace.")
 
 st.markdown('<div class="dm-enter dm-delay-1" style="margin:.15rem 0 1rem;color:var(--muted);font-weight:700;letter-spacing:.08em;text-transform:uppercase;font-size:.76rem">Your workflow</div>', unsafe_allow_html=True)
 

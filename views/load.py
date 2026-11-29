@@ -32,12 +32,16 @@ with right:
 if "df" in st.session_state:
     df = st.session_state.df
     st.divider()
-    for col, (label, value) in zip(st.columns(4), [
-            ("Rows", len(df)), ("Columns", df.shape[1]),
-            ("Missing cells", int(df.isna().sum().sum())), ("Duplicates", int(df.duplicated().sum()))]):
-        col.metric(label, f"{value:,}")
-    st.dataframe(df.head(100))
-    st.subheader("Column types")
-    st.dataframe(pd.DataFrame({"column": df.columns, "type": df.dtypes.astype(str).values,
-                               "missing %": (df.isna().mean() * 100).round(1).values,
-                               "unique": df.nunique().values}), hide_index=True)
+    score, profile = ui.quality_score(df)
+    cards = st.columns(4)
+    with cards[0]: ui.metric_card("Rows", f"{len(df):,}", "Loaded records")
+    with cards[1]: ui.metric_card("Columns", f"{df.shape[1]:,}", "Available variables")
+    with cards[2]: ui.metric_card("Missing cells", f"{int(df.isna().sum().sum()):,}", f"{df.isna().mean().mean()*100:.1f}% overall")
+    with cards[3]: ui.metric_card("Data quality", f"{score}%", "Health index")
+
+    tabs = st.tabs(["Preview", "Column profile"])
+    with tabs[0]:
+        st.dataframe(df.head(100), use_container_width=True)
+    with tabs[1]:
+        st.dataframe(profile, hide_index=True, use_container_width=True)
+        ui.download(profile, "column-profile.csv", "Download column profile")
