@@ -7,6 +7,13 @@ ui.require_data()
 raw = st.session_state.raw
 
 st.caption("Cleaning always starts from the original file, so you can change options and apply again.")
+clean_a, clean_b, clean_c = st.columns(3)
+with clean_a:
+    ui.metric_card("Duplicate rows", f"{int(raw.duplicated().sum()):,}", "Before cleaning")
+with clean_b:
+    ui.metric_card("Missing cells", f"{int(raw.isna().sum().sum()):,}", f"{raw.isna().mean().mean()*100:.1f}% overall")
+with clean_c:
+    ui.metric_card("Memory", f"{raw.memory_usage(deep=True).sum()/1024/1024:.2f} MB", "Approximate input size")
 preset = False
 if cleaning.is_antibiogram(raw):
     preset = st.toggle("Antibiogram preset (practical work 1)", value=True,

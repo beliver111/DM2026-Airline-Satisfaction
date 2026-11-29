@@ -21,6 +21,24 @@ if "df" in st.session_state:
 else:
     st.info("👋 Welcome. Load a CSV, Excel file, or a demo dataset to start your workspace.")
 
+if "df" in st.session_state:
+    df = st.session_state.df
+    missing_share = df.isna().mean().mean()
+    duplicate_share = df.duplicated().mean()
+    recommendations = []
+    if missing_share > 0:
+        recommendations.append("Cleaning: missing values are present and should be reviewed before modelling.")
+    if duplicate_share > 0:
+        recommendations.append("Cleaning: duplicate rows were detected and can be removed safely.")
+    if df.shape[1] > 30:
+        recommendations.append("Modelling: consider selecting only relevant features to reduce dimensionality.")
+    if not recommendations:
+        recommendations.append("This dataset has a strong starting structure; continue with exploration and preprocessing.")
+
+    st.markdown('<div class="dm-enter dm-delay-1" style="margin:.15rem 0 1rem;color:var(--muted);font-weight:700;letter-spacing:.08em;text-transform:uppercase;font-size:.76rem">Recommended next steps</div>', unsafe_allow_html=True)
+    for recommendation in recommendations:
+        st.markdown(f'<div class="dm-enter dm-delay-2" style="padding:.75rem 1rem;margin:.45rem 0;border-left:4px solid #6366F1;border-radius:10px;background:var(--surface);">✨ {recommendation}</div>', unsafe_allow_html=True)
+
 st.markdown('<div class="dm-enter dm-delay-1" style="margin:.15rem 0 1rem;color:var(--muted);font-weight:700;letter-spacing:.08em;text-transform:uppercase;font-size:.76rem">Your workflow</div>', unsafe_allow_html=True)
 
 steps = [

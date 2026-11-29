@@ -39,9 +39,30 @@ if "df" in st.session_state:
     with cards[2]: ui.metric_card("Missing cells", f"{int(df.isna().sum().sum()):,}", f"{df.isna().mean().mean()*100:.1f}% overall")
     with cards[3]: ui.metric_card("Data quality", f"{score}%", "Health index")
 
-    tabs = st.tabs(["Preview", "Column profile"])
+    tabs = st.tabs(["Preview", "Column profile", "Validation"])
     with tabs[0]:
         st.dataframe(df.head(100), use_container_width=True)
     with tabs[1]:
         st.dataframe(profile, hide_index=True, use_container_width=True)
         ui.download(profile, "column-profile.csv", "Download column profile")
+    with tabs[2]:
+        duplicate_count = int(df.duplicated().sum())
+        empty_columns = int((df.isna().mean() >= 1).sum())
+        single_value_columns = int((df.nunique(dropna=False) <= 1).sum())
+        memory_mb = df.memory_usage(deep=True).sum() / 1024 / 1024
+        v1, v2, v3 = st.columns(3)
+        with v1:
+            ui.metric_card("Duplicate rows", f"{duplicate_count:,}", "Exact matching records")
+        with v2:
+            ui.metric_card("Empty columns", f"{empty_columns}", "Fully missing")
+        with v3:
+            ui.metric_card("Memory", f"{memory_mb:.2f} MB", "Approximate size")
+
+        if duplicate_count:
+            st.warning(f"{duplicate_count:,} duplicate rows may affect class balance and model accuracy.")
+        if empty_columns:
+            st.warning("One or more columns contain no values and can usually be removed.")
+        if single_value_columns:
+            st.info(f"{single_value_columns} column(s) have only one value and provide little predictive signal.")
+        if not duplicate_count and not empty_columns:
+            st.success("Basic structural validation passed.")

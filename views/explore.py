@@ -88,6 +88,24 @@ with t6:
     st.progress(score, text="Dataset health")
     st.dataframe(report.sort_values("missing %", ascending=False), hide_index=True, use_container_width=True)
 
+    if numeric:
+        outlier_rows = []
+        for column in numeric:
+            series = df[column].dropna()
+            if series.empty:
+                continue
+            q1, q3 = series.quantile([0.25, 0.75])
+            iqr = q3 - q1
+            count = int(((series < q1 - 1.5 * iqr) | (series > q3 + 1.5 * iqr)).sum())
+            if count:
+                outlier_rows.append({"column": column, "IQR outliers": count,
+                                     "share %": round(count / len(series) * 100, 1)})
+        if outlier_rows:
+            st.subheader("Outlier overview")
+            outliers = pd.DataFrame(outlier_rows).sort_values("IQR outliers", ascending=False)
+            st.dataframe(outliers, hide_index=True, use_container_width=True)
+            st.plotly_chart(px.bar(outliers, x="column", y="IQR outliers", title="IQR outliers by column"), use_container_width=True)
+
     warnings = []
     high_missing = report.loc[report["missing %"] >= 20, "column"].tolist()
     high_cardinality = report.loc[(report["cardinality %"] >= 95) & (report["type"].str.contains("object")), "column"].tolist()

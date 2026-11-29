@@ -1,4 +1,4 @@
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        """Data Mining Studio. Run with:  streamlit run app.py"""
+# Data Mining Studio
 import sys
 from pathlib import Path
 
