@@ -7,7 +7,7 @@ from streamlit.testing.v1 import AppTest
 from dm import cleaning, data
 
 ROOT = Path(__file__).parent.parent
-PAGES = ["home", "load", "insights", "clean", "explore", "preprocess", "classify", "cluster", "rules", "report"]
+PAGES = ["home", "load", "insights", "clean", "explore", "preprocess", "classify", "cluster", "rules", "report", "methodology"]
 
 
 def open_page(name, demo="anti"):

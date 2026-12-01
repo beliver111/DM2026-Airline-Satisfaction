@@ -38,6 +38,15 @@ def test_all_models(anti, balancing):
     assert len(table) == len(classification.MODELS)
 
 
+def test_majority_baseline_pipeline():
+    df = data.demo_iris()
+    X_tr, X_te, y_tr, y_te, classes = classification.split(df, "species", list(df.columns[:4]))
+    model = classification.build_model("Majority baseline", X_tr, PREP).fit(X_tr, y_tr)
+    result = classification.evaluate(model, X_te, y_te, classes)
+    assert result["Accuracy"] >= 0
+    assert len(model.predict(X_te)) == len(X_te)
+
+
 def test_multiclass_cv_and_tuning():
     df = data.demo_iris()
     X_tr, X_te, y_tr, y_te, classes = classification.split(df, "species", list(df.columns[:4]))

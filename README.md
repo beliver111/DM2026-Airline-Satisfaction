@@ -56,5 +56,20 @@ Linux/macOS: use `python3` and `source .venv/bin/activate`. Tests: `python -m py
 - The demo antibiogram is **synthetic**. Do not draw medical conclusions from it.
 - Regression is not included.
 
+## Quality assurance
+
+- Automated pytest coverage for core cleaning, preprocessing, classification, clustering and association rules.
+- Streamlit page-render tests for the complete application navigation.
+- GitHub Actions runs compilation and tests on every push and pull request.
+- Fixed random seeds and stratified sampling make experiments reproducible.
+- Majority-class baseline provides a minimum-complexity comparison for supervised learning.
+- Held-out bootstrap confidence intervals quantify final test uncertainty.
+- The full train/test and leakage-prevention protocol is documented in `docs/METHODOLOGY.md`.
+- Variable meanings and engineered features are documented in `docs/DATA_DICTIONARY.md`.
+
+## Academic limitations
+
+The airline study is observational survey data. Strong predictive variables can correlate with, but do not prove, causality. The antibiogram demo is synthetic and must not be used for medical decisions. Association rules and clustering require domain interpretation and external validation.
+
 ## Written with AI assistance
-This code was produced with the help of an AI assistant. Follow your course rules on declaring it.
+This project used AI-assisted development. The team should review, understand and declare this assistance according to course rules.

@@ -18,7 +18,8 @@ import numpy as np
 import pandas as pd
 from sklearn.decomposition import PCA
 from sklearn.inspection import permutation_importance
-from sklearn.metrics import ConfusionMatrixDisplay, PrecisionRecallDisplay, RocCurveDisplay, f1_score, precision_score, recall_score
+from sklearn.metrics import (ConfusionMatrixDisplay, PrecisionRecallDisplay, RocCurveDisplay,
+                             accuracy_score, balanced_accuracy_score, f1_score, precision_score, recall_score)
 from sklearn.model_selection import cross_val_score, train_test_split
 
 from dm import airline, association, clustering
@@ -163,6 +164,28 @@ def main():
     facts["final"] = {k: float(v) for k, v in final.items()}
     facts["train_f1"] = float(f1_score(y, tuned.predict(X)))
     pred = tuned.predict(X_test)
+
+    rng = np.random.default_rng(42)
+    bootstrap = {"accuracy": [], "balanced_accuracy": [], "precision": [], "recall": [], "f1": []}
+    for _ in range(300):
+        sample = rng.integers(0, len(y_test), len(y_test))
+        truth, estimate = y_test[sample], pred[sample]
+        bootstrap["accuracy"].append(accuracy_score(truth, estimate))
+        bootstrap["balanced_accuracy"].append(balanced_accuracy_score(truth, estimate))
+        bootstrap["precision"].append(precision_score(truth, estimate, zero_division=0))
+        bootstrap["recall"].append(recall_score(truth, estimate, zero_division=0))
+        bootstrap["f1"].append(f1_score(truth, estimate, zero_division=0))
+    confidence = []
+    for metric, values in bootstrap.items():
+        low, high = np.percentile(values, [2.5, 97.5])
+        confidence.append({"metric": metric, "point estimate": final.get({
+            "accuracy": "Accuracy", "balanced_accuracy": "Balanced accuracy",
+            "precision": "Precision", "recall": "Recall", "f1": "F1"}[metric], np.mean(values)),
+            "95% low": low, "95% high": high})
+    confidence_frame = pd.DataFrame(confidence)
+    table(confidence_frame, "confidence_intervals")
+    facts["confidence_intervals"] = confidence_frame.set_index("metric").to_dict(orient="index")
+
     ConfusionMatrixDisplay.from_predictions(y_test, pred, display_labels=["not satisfied", "satisfied"], cmap="Blues")
     plt.title(f"{best} (tuned) on test.csv")
     save("confusion")

@@ -11,6 +11,7 @@ from sklearn.metrics import (accuracy_score, average_precision_score, balanced_a
 from sklearn.model_selection import (GridSearchCV, KFold, LeaveOneOut, ShuffleSplit,
                                      StratifiedKFold, cross_val_score, learning_curve,
                                      train_test_split)
+from sklearn.dummy import DummyClassifier
 from sklearn.naive_bayes import CategoricalNB, GaussianNB
 from sklearn.neighbors import KNeighborsClassifier
 from sklearn.preprocessing import LabelEncoder, label_binarize
@@ -21,6 +22,7 @@ from .preprocessing import Discretizer, build_preprocessor, prepare_features
 
 SEED = 42
 MODELS = {
+    "Majority baseline": lambda: DummyClassifier(strategy="most_frequent"),
     "k-NN": lambda: KNeighborsClassifier(),
     "Naive Bayes": lambda: GaussianNB(),
     "Categorical NB (Laplace)": lambda: CategoricalNB(alpha=1.0),
@@ -39,6 +41,7 @@ except Exception:  # optional dependency
     pass
 
 GRIDS = {
+    "Majority baseline": {"strategy": ["most_frequent", "prior"]},
     "k-NN": {"n_neighbors": [3, 5, 7, 11, 15], "metric": ["euclidean", "manhattan", "cosine"]},
     "Naive Bayes": {"var_smoothing": [1e-9, 1e-7, 1e-5]},
     "Categorical NB (Laplace)": {"alpha": [0.5, 1.0, 2.0]},

@@ -14,7 +14,10 @@ def figure(name, caption):
 
 
 def table(name):
-    frame = pd.read_csv(R / "tables" / f"{name}.csv")
+    path = R / "tables" / f"{name}.csv"
+    if not path.exists():
+        return f"<p><i>{name.replace('_', ' ').title()} is not available until the study is rerun.</i></p>"
+    frame = pd.read_csv(path)
     return f'<div class="wrap">{frame.to_html(index=False, border=0, float_format="%.3f", na_rep="-")}</div>'
 
 
@@ -57,6 +60,10 @@ def build():
         "directly comparable with the others.</p>", table("final_model"),
         f"<p>Training F1 of the tuned model is {f['train_f1']:.3f}, close to the test F1, so there is little sign "
         "of overfitting. Compare the tuned row with the default model above: tuning brought no real gain on the test file.</p>",
+        "<h3>Held-out bootstrap confidence intervals</h3><p>Bootstrap intervals quantify sampling uncertainty on "
+        "the reserved test file and do not replace cross-validation or external validation.</p>", table("confidence_intervals"),
+        "<h3>Method and reproducibility</h3><p>The full protocol, leakage controls and data dictionary are included "
+        "with the project in <code>docs/METHODOLOGY.md</code> and <code>docs/DATA_DICTIONARY.md</code>.</p>",
         figure("confusion", "Confusion matrix"), figure("roc", "ROC curves, four best models"),
         figure("pr", "Precision-recall curves, four best models"), figure("learning_curve", "Learning curve"),
         "<h3>Class imbalance (logistic regression, cross-validation)</h3>", table("imbalance"),

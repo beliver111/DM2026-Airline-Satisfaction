@@ -26,7 +26,8 @@ nav = st.navigation({
                 page("preprocess", "Preprocessing", "tune")],
     "Mine": [page("classify", "Classification", "category"), page("cluster", "Clustering", "bubble_chart"),
              page("rules", "Association rules", "hub")],
-    "Share": [page("report", "Report", "description")],
+    "Share": [page("report", "Report", "description"),
+              page("methodology", "Methodology", "menu_book")],
 })
 
 with st.sidebar:
