@@ -91,6 +91,15 @@ def test_clustering(name):
         assert clustering.internal_metrics(X, labels)["Silhouette"] > 0.5
 
 
+def test_diana_preserves_partition_while_using_incremental_updates():
+    X = np.array([[0, 0], [.1, .1], [.2, -.1], [10, 10], [10.1, 10.1],
+                  [9.9, 9.8], [20, 0], [20.1, .1], [19.9, -.1]], dtype=float)
+
+    labels = clustering.diana(X, 3)
+
+    assert np.array_equal(labels, [2, 2, 2, 1, 1, 1, 0, 0, 0])
+
+
 def test_apriori_equals_fpgrowth():
     matrix = association.encode(data.demo_transactions())
     a = association.mine(matrix, "Apriori")[0]

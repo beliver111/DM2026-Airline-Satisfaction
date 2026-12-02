@@ -5,6 +5,18 @@ import streamlit as st
 from dm import airline, association, data, ui
 
 ui.header("Association rules", "Discover what occurs together, with Apriori and FP-Growth.")
+
+
+@st.cache_data(show_spinner=False)
+def encode_transactions(transactions: list[list[str]]) -> pd.DataFrame:
+    return association.encode(transactions)
+
+
+@st.cache_data(show_spinner=False)
+def mine_rules(matrix: pd.DataFrame, algorithm: str, support: float, confidence: float):
+    return association.mine(matrix, algorithm, support, confidence)
+
+
 source = st.radio("Source", ["Bookstore demo", "Upload transactions", "Current dataset"], horizontal=True)
 transactions = None
 if source == "Bookstore demo":
@@ -27,7 +39,7 @@ else:
 if not transactions:
     st.stop()
 
-matrix = association.encode(transactions)
+matrix = encode_transactions(transactions)
 st.caption(f"{matrix.shape[0]} transactions, {matrix.shape[1]} distinct items")
 a, b, c = st.columns(3)
 algorithm = a.selectbox("Algorithm", list(association.ALGORITHMS))
@@ -37,7 +49,7 @@ if matrix.shape[1] > 200 and support < 0.05:
     st.error("Too many items for such a low support. Raise the minimum support.")
     st.stop()
 
-itemsets, rules, seconds = association.mine(matrix, algorithm, support, confidence)
+itemsets, rules, seconds = mine_rules(matrix, algorithm, support, confidence)
 st.caption(f"Itemsets of up to 4 items, found in {seconds * 1000:.1f} ms")
 t1, t2, t3 = st.tabs(["Rules", "Frequent itemsets", "Benchmark"])
 with t1:

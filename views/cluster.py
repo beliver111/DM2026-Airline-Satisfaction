@@ -13,6 +13,19 @@ from dm.preprocessing import build_preprocessor, prepare_features, split_columns
 ui.header("Clustering", "Find natural groups without labels, then judge their quality.")
 df = ui.require_data()
 prep = st.session_state.get("prep", {"num_impute": "median", "scaler": "Standard (z-score)", "encoder": "One-hot"})
+
+
+@st.cache_data(show_spinner=False)
+def prepare_clustering_features(frame: pd.DataFrame, features: list[str], options: dict) -> np.ndarray:
+    usable = prepare_features(frame[features]).dropna(axis=1, how="all")
+    return np.asarray(build_preprocessor(usable, **options).fit_transform(usable), dtype=float)
+
+
+@st.cache_data(show_spinner=False)
+def elbow_rows(X: np.ndarray) -> list:
+    return clustering.elbow(X)
+
+
 numeric, categorical = split_columns(df)
 default = [c for c in airline.RATINGS if c in df] if airline.is_airline(df) else numeric[:8]
 features = st.multiselect("Features", df.columns, default=default)
@@ -22,8 +35,7 @@ if not features:
 data = df.sample(min(len(df), clustering.MAX_ROWS), random_state=42)
 if len(df) > clustering.MAX_ROWS:
     st.caption(f"A random sample of {clustering.MAX_ROWS} rows is used.")
-usable = prepare_features(data[features]).dropna(axis=1, how="all")
-X = np.asarray(build_preprocessor(usable, **prep).fit_transform(usable), dtype=float)
+X = prepare_clustering_features(data, features, prep)
 if len(X) < 10:
     st.warning("At least 10 rows are needed.")
     st.stop()
@@ -81,7 +93,7 @@ with t1:
 
 with t2:
     a, b = st.columns(2)
-    rows = clustering.elbow(X)
+    rows = elbow_rows(X)
     if rows:
         table = pd.DataFrame(rows, columns=["k", "WCSS", "Silhouette"])
         a.plotly_chart(px.line(table, x="k", y="WCSS", markers=True, title="Elbow method"))

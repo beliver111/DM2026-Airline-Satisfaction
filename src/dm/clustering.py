@@ -44,17 +44,24 @@ def diana(X, k, metric="euclidean"):
         i = int(np.argmax(diameters))
         if diameters[i] == 0:
             break
-        rest = list(clusters.pop(i))
-        # the most dissimilar point starts the splinter group
-        splinter = [rest.pop(int(D[np.ix_(rest, rest)].sum(axis=1).argmax()))]
+        rest = np.asarray(clusters.pop(i), dtype=int)
+        seed = int(rest[D[np.ix_(rest, rest)].sum(axis=1).argmax()])
+        rest = rest[rest != seed]
+        rest_sums = D[np.ix_(rest, rest)].sum(axis=1)
+        splinter_sums = D[rest, seed].copy()
+        splinter = [seed]
         while len(rest) > 1:
-            to_rest = D[np.ix_(rest, rest)].sum(axis=1) / (len(rest) - 1)
-            gain = to_rest - D[np.ix_(rest, splinter)].mean(axis=1)
+            gain = rest_sums / (len(rest) - 1) - splinter_sums / len(splinter)
             best = int(gain.argmax())
             if gain[best] <= 0:
                 break
-            splinter.append(rest.pop(best))
-        clusters += [np.array(splinter), np.array(rest)]
+            moved = rest[best]
+            remaining = np.delete(rest, best)
+            rest_sums = np.delete(rest_sums, best) - D[remaining, moved]
+            splinter_sums = np.delete(splinter_sums, best) + D[remaining, moved]
+            rest = remaining
+            splinter.append(int(moved))
+        clusters += [np.asarray(splinter), rest]
     labels = np.empty(len(X), dtype=int)
     for j, members in enumerate(clusters):
         labels[members] = j
