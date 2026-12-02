@@ -5,7 +5,7 @@ import plotly.io as pio
 import streamlit as st
 
 # colour-blind safe palette
-COLORS = ["#6366F1", "#F59E0B", "#10B981", "#EC4899", "#38BDF8", "#F97316", "#94A3B8"]
+COLORS = ["#6366F1", "#5586A4", "#F59E0B", "#10B981", "#EC4899", "#38BDF8", "#F97316", "#94A3B8"]
 px.defaults.color_discrete_sequence = COLORS
 
 BASE_CSS = """
@@ -44,7 +44,7 @@ html, body, [class*="css"] { font-family: Inter, "Segoe UI", sans-serif; }
   margin: 2px 0;
   transition: background .2s ease, transform .2s ease, color .2s ease;
 }
-[data-testid="stSidebarNav"] a:hover { background: rgba(99,102,241,.09); transform: translateX(3px); }
+[data-testid="stSidebarNav"] a:hover { background: linear-gradient(90deg,rgba(99,102,241,.06),rgba(85,134,164,.08)); transform: translateX(3px); }
 [data-testid="stSidebarNav"] a[aria-current="page"] {
   background: linear-gradient(90deg, rgba(99,102,241,.16), rgba(99,102,241,.05));
   color: var(--accent) !important;
@@ -140,7 +140,7 @@ footer { visibility:hidden; }
   box-shadow: 0 10px 28px rgba(42,48,78,.07);
   transition: transform .22s ease, border-color .22s ease, box-shadow .22s ease;
 }
-.dm-stat:hover { transform: translateY(-4px); border-color: rgba(99,102,241,.32); box-shadow: var(--shadow); }
+.dm-stat:hover { transform: translateY(-4px); border-color: rgba(85,134,164,.32); box-shadow: var(--shadow); }
 .dm-stat-label { color: var(--muted); font-size:.72rem; font-weight:800; letter-spacing:.09em; text-transform:uppercase; }
 .dm-stat-value { color:var(--text); font-size:2rem; line-height:1.15; font-weight:850; margin:.38rem 0 .25rem; }
 .dm-stat-caption { color:var(--muted); font-size:.82rem; }
