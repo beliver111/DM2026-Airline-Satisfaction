@@ -74,6 +74,19 @@ def split(df, target, features, test_size=0.2):
     return (*parts, classes)
 
 
+def split_for_evaluation(df, target, features, test_size=0.2, validation_size=0.2):
+    """Create independent training, validation, and final test partitions."""
+    X_train, X_test, y_train, y_test, classes = split(df, target, features, test_size)
+    try:
+        X_train, X_validation, y_train, y_validation = train_test_split(
+            X_train, y_train, test_size=validation_size, stratify=y_train, random_state=SEED)
+    except ValueError as exc:
+        raise ValueError(
+            "Each class needs enough examples for separate training, validation, and test sets."
+        ) from exc
+    return X_train, X_validation, X_test, y_train, y_validation, y_test, classes
+
+
 def build_model(name, X, prep: dict, balancing="None", params=None):
     clf = MODELS[name]()
     if params:
@@ -99,15 +112,22 @@ def scores_of(model, X):
     return np.column_stack([-d, d]) if d.ndim == 1 else d
 
 
-def evaluate(model, X_test, y_test, classes):
-    pred = model.predict(X_test)
+def evaluate(model, X_test, y_test, classes, threshold=None):
+    scores = scores_of(model, X_test)
+    if threshold is None:
+        pred = model.predict(X_test)
+    else:
+        if len(classes) != 2 or not hasattr(model, "predict_proba"):
+            raise ValueError("A custom decision threshold requires a binary model with probabilities.")
+        if not 0 <= threshold <= 1:
+            raise ValueError("The decision threshold must be between 0 and 1.")
+        pred = (scores[:, 1] >= threshold).astype(int)
     average = "binary" if len(classes) == 2 else "macro"
     result = {"Accuracy": accuracy_score(y_test, pred),
               "Balanced accuracy": balanced_accuracy_score(y_test, pred),
               "Precision": precision_score(y_test, pred, average=average, zero_division=0),
               "Recall": recall_score(y_test, pred, average=average, zero_division=0),
               "F1": f1_score(y_test, pred, average=average, zero_division=0)}
-    scores = scores_of(model, X_test)
     if len(classes) == 2:
         result["ROC AUC"] = roc_auc_score(y_test, scores[:, 1])  # column 1 = positive class
         result["Average precision"] = average_precision_score(y_test, scores[:, 1])

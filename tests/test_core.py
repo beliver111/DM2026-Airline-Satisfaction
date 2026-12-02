@@ -57,6 +57,30 @@ def test_multiclass_cv_and_tuning():
     assert classification.tune("k-NN", X_tr, y_tr, PREP, "None").best_score_ > 0.8
 
 
+def test_three_way_split_keeps_partitions_separate_and_stratified():
+    df = data.demo_iris()
+    X_train, X_validation, X_test, y_train, y_validation, y_test, classes = (
+        classification.split_for_evaluation(df, "species", list(df.columns[:4])))
+
+    assert not set(X_train.index) & set(X_validation.index)
+    assert not set(X_train.index) & set(X_test.index)
+    assert not set(X_validation.index) & set(X_test.index)
+    for labels in (y_train, y_validation, y_test):
+        assert set(labels) == set(range(len(classes)))
+
+
+def test_custom_threshold_changes_binary_predictions():
+    from sklearn.linear_model import LogisticRegression
+
+    X = np.arange(20).reshape(-1, 1)
+    y = np.array([0] * 10 + [1] * 10)
+    model = LogisticRegression().fit(X, y)
+
+    default = classification.evaluate(model, X, y, ["No", "Yes"])
+    strict = classification.evaluate(model, X, y, ["No", "Yes"], threshold=1.0)
+    assert strict["Recall"] < default["Recall"]
+
+
 @pytest.mark.parametrize("name", clustering.ALGORITHMS)
 def test_clustering(name):
     X, truth = make_blobs(200, centers=3, cluster_std=0.5, random_state=1)

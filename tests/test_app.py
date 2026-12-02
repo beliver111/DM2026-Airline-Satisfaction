@@ -26,6 +26,11 @@ def click(at, label):
     return at
 
 
+def test_main_app_entrypoint():
+    at = AppTest.from_file(str(ROOT / "app.py"), default_timeout=120).run()
+    assert not at.exception, at.exception
+
+
 @pytest.mark.parametrize("demo", ["anti", "iris"])
 @pytest.mark.parametrize("name", [p for p in PAGES if p != "home"])
 def test_page_renders(name, demo):
@@ -43,6 +48,8 @@ def test_classification_flow(demo):
     for label in ["Run cross-validation", "Run grid search", "Draw learning curve",
                   "Compute permutation importance", "Predict"]:
         click(at, label)
+    click(at, "Evaluate once on untouched test set")
+    assert at.session_state["results"]["test_evaluation"]["Test rows"] > 0
 
 
 def test_cluster_and_benchmark():

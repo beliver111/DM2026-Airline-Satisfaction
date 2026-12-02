@@ -4,13 +4,27 @@ An interactive web app covering the data mining process: cleaning, exploration, 
 classification, clustering, association rules and reporting.
 
 ## Airline Passenger Satisfaction study
-The data goes in `data/raw/train.csv` and `data/raw/test.csv`. It is included in the ZIP but **not pushed to
-GitHub**: share it with teammates (Google Drive, USB).
+Place the course dataset files at `data/raw/train.csv` and `data/raw/test.csv`. The raw data is excluded from
+GitHub; obtain it from the course-provided source and do not commit passenger records.
 
 - **Report:** open `reports/report.html`
 - **In the app:** page *Airline results*
 - **Reproduce:** `python run_analysis.py` (a few minutes)
 - **Explore live:** *Data* → Load airline data → *Cleaning* → Apply → *Classification*
+
+The study contains 103,904 training and 25,976 test passengers. `satisfaction` is the binary target; passenger
+IDs are dropped and 0-valued service ratings are retained as a meaningful "not applicable" level. Missing values
+are imputed inside the model pipeline.
+
+### Evaluation protocol
+- The full analysis selects models and parameters using stratified cross-validation on `train.csv`; the supplied
+  `test.csv` is reserved for final reporting.
+- In the interactive classifier, a stratified test partition is held back first. Model comparison, threshold
+  exploration, and feature importance use a separate validation partition. The final test button fits the selected
+  model on training plus validation data and evaluates the test partition once.
+- The default final decision threshold is 0.5. If a binary probability model's threshold is changed, that
+  validation-selected threshold is carried into the single final evaluation.
+- Results describe associations in passenger survey data; they do not establish causal effects.
 
 ## Run it
 Windows: double-click `run.bat`. The first start installs the libraries and takes a few minutes.
@@ -32,7 +46,7 @@ Linux/macOS: use `python3` and `source .venv/bin/activate`. Tests: `python -m py
     views/            one file per page
     src/dm/           data mining logic
     tests/            automated tests
-    data/raw/         your datasets (not pushed to GitHub)
+    data/raw/         course datasets (ignored by Git)
 
 ## Where each course topic is
 | Topic | Page / module |
@@ -66,6 +80,10 @@ Linux/macOS: use `python3` and `source .venv/bin/activate`. Tests: `python -m py
 - Held-out bootstrap confidence intervals quantify final test uncertainty.
 - The full train/test and leakage-prevention protocol is documented in `docs/METHODOLOGY.md`.
 - Variable meanings and engineered features are documented in `docs/DATA_DICTIONARY.md`.
+
+Run the automated checks from the project directory:
+
+    python -m pytest -q
 
 ## Academic limitations
 
